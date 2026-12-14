@@ -4,7 +4,7 @@
   ],
   "templateName": "custom",
   "projectDependencies": [
-    {"name": "Install Python dependencies", "command": "python3 -m pip install flask requests pycryptodome python-telegram-bot --break-system-packages"}
+    {"name": "Install Python dependencies", "command": "python3 -m pip install flask requests pycryptodome python-telegram-bot python-dotenv --break-system-packages"}
   ],
   "codeChecks": [
     {"name": "Check Python syntax", "command": "python3 -m py_compile utkarsh-vercel/api/index.py"},
