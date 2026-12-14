@@ -742,6 +742,8 @@ if TELEGRAM_BOT_TOKEN:
 
     BOT_TOKEN = TELEGRAM_BOT_TOKEN
 
+    application = Application.builder().token(BOT_TOKEN).build()
+
     async def start_command(update: Update, context):
         """Handle /start command"""
         await update.message.reply_text(
@@ -836,11 +838,26 @@ if TELEGRAM_BOT_TOKEN:
     application.add_handler(CommandHandler("about", about_command))
     application.add_handler(CommandHandler("help", help_command))
 
+    async def unknown_command(update: Update, context):
+        """Handle unknown commands and non-command messages"""
+        await update.message.reply_text(
+            "🤖 I didn't understand that command.\n\n"
+            "Available commands:\n"
+            "/start - Welcome message\n"
+            "/status - Check API status\n"
+            "/master_cat - Get master categories\n"
+            "/courses <type_id> - Get courses\n"
+            "/about - About this bot\n"
+            "/help - Show this help message"
+        )
+
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, unknown_command))
+
     # Start bot in polling mode (runs in background)
     async def start_bot():
         await application.initialize()
         await application.start()
-        await application.updater.start_polling(drop_pending_updates=False, timeout=30)
+        await application.run_polling(drop_pending_updates=False, timeout=30)
 
     # Run bot task
     bot_task = None
