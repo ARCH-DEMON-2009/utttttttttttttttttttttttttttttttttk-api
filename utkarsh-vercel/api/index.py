@@ -729,6 +729,95 @@ class UtkarshAPI:
 # Create global API instance
 api = UtkarshAPI()
 
+# Telegram Bot integration
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+
+if TELEGRAM_BOT_TOKEN:
+    from telegram import Update
+    from telegram.ext import Application, CommandHandler, MessageHandler, filters
+
+    BOT_TOKEN = TELEGRAM_BOT_TOKEN
+
+    async def start_command(update: Update, context):
+        """Handle /start command"""
+        await update.message.reply_text(
+            "👋 Welcome to Utkarsh API Bot!\n\n"
+            "Available commands:\n"
+            "/status - Check API status\n"
+            "/courses - Get available courses\n"
+            "/master_cat - Get master categories\n"
+            "/help - Show this help message"
+        )
+
+    async def status_command(update: Update, context):
+        """Handle /status command"""
+        result = api.status()
+        await update.message.reply_text(
+            f"📊 API Status:\n"
+            f"• Master Cat: {result.get('master_cat_id', 'N/A')}\n"
+            f"• Category: {result.get('cat_val_text', 'N/A')}\n"
+            f"• Cached: {'Yes' if result.get('cached') else 'No'}"
+        )
+
+    async def master_cat_command(update: Update, context):
+        """Handle /master_cat command"""
+        result = api.get_master_cat()
+        if result.get("status"):
+            categories = result.get("data", [])
+            text = "📋 Master Categories:\n"
+            for cat in categories[:10]:
+                text += f"• {cat.get('cat_name', 'Unknown')}\n"
+            await update.message.reply_text(text)
+        else:
+            await update.message.reply_text("❌ Failed to fetch categories")
+
+    async def courses_command(update: Update, context):
+        """Handle /courses command"""
+        type_id = context.args[0] if context.args else None
+        if not type_id:
+            await update.message.reply_text("Usage: /courses <type_id>\nExample: /courses 11")
+            return
+        result = api.get_courses(type_id=type_id, sub_type_id=0, text="")
+        if result.get("status"):
+            courses = result.get("data", [])
+            text = f"📚 Courses (type {type_id}):\n"
+            for course in courses[:5]:
+                name = course.get('course_name', 'Unknown')
+                text += f"• {name}\n"
+            await update.message.reply_text(text)
+        else:
+            await update.message.reply_text("❌ Failed to fetch courses")
+
+    async def help_command(update: Update, context):
+        """Handle /help command"""
+        await update.message.reply_text(
+            "Utkarsh API Bot Commands:\n"
+            "/start - Welcome message\n"
+            "/status - API status\n"
+            "/master_cat - Master categories\n"
+            "/courses <type_id> - Get courses\n"
+            "/help - This help message"
+        )
+
+    # Create bot application
+    application = Application.builder().token(BOT_TOKEN).build()
+
+    # Add command handlers
+    application.add_handler(CommandHandler("start", start_command))
+    application.add_handler(CommandHandler("status", status_command))
+    application.add_handler(CommandHandler("master_cat", master_cat_command))
+    application.add_handler(CommandHandler("courses", courses_command))
+    application.add_handler(CommandHandler("help", help_command))
+
+    # Start bot in polling mode (runs in background)
+    async def start_bot():
+        await application.initialize()
+        await application.start()
+        await application.updater.start_polling(drop_pending_updates=True)
+
+    # Run bot task
+    bot_task = None
+
 # Flask Routes
 @app.route('/')
 def index():
@@ -1136,6 +1225,14 @@ if __name__ == '__main__':
     print("📡 Fetching initial data...")
     if api.fetch_data():
         print("✅ API Ready! Listening on http://localhost:5000")
+        # Start Telegram bot if token is configured
+        if TELEGRAM_BOT_TOKEN:
+            print("🤖 Starting Telegram bot...")
+            import asyncio
+            try:
+                asyncio.run(start_bot())
+            except Exception as e:
+                print(f"⚠️ Bot start warning: {e}")
         app.run(debug=True, host='0.0.0.0', port=5000)
     else:
         print("❌ Failed to initialize API")
