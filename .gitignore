@@ -6,3 +6,5 @@ railway.json
 railway.toml
 .nixplans
 .nixConstraints
+.ideavo/project
+*.log
