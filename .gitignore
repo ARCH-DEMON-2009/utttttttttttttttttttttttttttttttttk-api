@@ -1,2 +1,8 @@
-.ideavo/project
-*.log
+__pycache__/
+/.tmp/
+*.pyc
+.env
+railway.json
+railway.toml
+.nixplans
+.nixConstraints
