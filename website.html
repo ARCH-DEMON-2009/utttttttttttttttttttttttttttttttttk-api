@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Utkarsh Courses & Content</title>
+  <meta name="description" "Utkarsh Educational Platform - Courses, Batches, Subjects, Lectures & PDFs">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --background: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --success: #10b981;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--background);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      padding: 1rem 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .nav-link {
+      color: white !important;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+
+    .nav-link:hover {
+      color: var(--accent) !important;
+    }
+
+    .hero {
+      padding: 4rem 2rem;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: 3rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text), var(--muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.2rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .section {
+      padding: 3rem 0;
+    }
+
+    .section-title {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--card);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--muted);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .list-group {
+      list-style: none;
+    }
+
+    .list-group-item {
+      padding: 0.8rem 1rem;
+      border: none;
+      border-bottom: 1px solid var(--muted);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .list-group-item:last-child {
+      border-bottom: none;
+    }
+
+    .list-group-item:hover {
+      background: rgba(255,255,255,0.05);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border: none;
+      color: white;
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.3s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--muted);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      padding: 4rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .page-btn {
+      padding: 0.5rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--muted);
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .page-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .page-btn.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .filter-chip {
+      background: var(--card);
+      border: 1px solid var(--muted);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin: 0.2rem;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .badge-soft {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid var(--muted);
+      padding: 0.2rem 0.6rem;
+      border-radius: 10px;
+      font-size: 0.75rem;
+    }
+
+    /* Reduced motion for accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+        border-color: var(--primary);
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <div class="hero">
+        <h1>Utkarsh Educational Platform</h1>
+        <p>Explore courses, batches, subjects, lectures and PDF content from the Utkarsh API</p>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="root">
+      <!-- App will load here -->
+    </div>
+  </main>
+
+  <script type="module">
+    // API Client
+    const API_BASE = window.API_BASE || 'https://utttttttttttttttttttttttttttttttttk-api.onrender.com';
+
+    const apiFetch = async (endpoint, options = {}) => {
+      const url = new URL(`${API_BASE}${endpoint}`);
+      
+      // Add query parameters if provided
+      if (options.params) {
+        Object.entries(options.params).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            url.searchParams.append(key, String(value));
+          }
+        });
+      }
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          'Accept': 'application/json',
+          ...options.headers
+        },
+        ...options
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`API ${response.status}: ${errorData}`);
+      }
+
+      return response.json();
+    };
+
+    // State management
+    const state = {
+      masterCategories: [],
+      allCategories: [],
+      currentCourse: null,
+      currentPage: 1,
+      totalPages: 1
+    };
+
+    // UI Elements
+    const elements = {
+      app: document.getElementById('root'),
+      loading: null,
+      init() {
+        this.loading = document.createElement('div');
+        this.loading.className = 'spinner';
+        this.app.innerHTML = '';
+      }
+    };
+
+    // Route management
+    const routes = {
+      '/': 'home',
+      '/categories': 'categories',
+      '/courses': 'courses',
+      '/course': 'course',
+      '/content': 'content'
+    };
+
+    const render = async (page = '/') => {
+      elements.app.innerHTML = '';
+      elements.app.appendChild(elements.loading);
+
+      try {
+        const route = routes[page] || 'home';
+        
+        switch (route) {
+          case 'home':
+            await renderHome();
+            break;
+          case 'categories':
+            await renderCategories();
+            break;
+          case 'courses':
+            await renderCourses();
+            break;
+          case 'course':
+            await renderCourseDetail();
+            break;
+          case 'content':
+            await renderContent();
+            break;
+        }
+      } catch (error) {
+        console.error('Render error:', error);
+        elements.app.innerHTML = `
+          <div class="card text-center">
+            <h3 class="card-title">Error</h3>
+            <p>Failed to load page. Check console for details.</p>
+          </div>
+        `;
+      }
+    };
+
+    // Home page
+    const renderHome = async () => {
+      elements.app.innerHTML = `
+        <div class="card p-5">
+          <h2 class="card-title mb-3">Welcome to Utkarsh API</h2>
+          <p class="text-muted mb-4">Use the navigation to explore courses, categories, and content.</p>
+          
+          <div class="row g-3">
+            <div class="col-md-6 col-lg-4">
+              <button class="btn w-100 btn-primary" onclick="navigate('/categories')">
+                <i class="bi bi-grid me-2"></i> Browse Categories
+              </button>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <button class="btn w-100 btn-primary" onclick="navigate('/courses')">
+                <i class="bi bi-book me-2"></i> View Courses
+              </button>
+            </div>
+            <div class="col-md-6 col-lg-4">
+              <button class="btn w-100 btn-primary" onclick="navigate('/content')">
+                <i class="bi bi-file-earmark-text me-2"></i> Course Content
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    // Categories page
+    const renderCategories = async () => {
+      try {
+        // Load master categories
+        const masterData = await apiFetch('/master_cat');
+        
+        if (!masterData.status) throw new Error('Failed to load master categories');
+
+        state.masterCategories = masterData.data || [];
+
+        // Load all categories
+        const allData = await apiFetch('/cat_type?master_id=11');
+        state.allCategories = allData.data || [];
+
+        elements.app.innerHTML = `
+          <div class="card p-4 mb-4">
+            <h2 class="card-title mb-3">Master Categories</h2>
+            <p class="text-muted small">Top-level exam categories</h2>
+            <div class="list-group">
+              ${state.masterCategories.map((cat, i) => `
+                <a href="#!" class="list-group-item" onclick="navigate('/courses?master_id=${cat.master_cat_id}')">
+                  <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1">${cat.cat_name || 'Category ' + i}</h6>
+                    <small>${cat.master_cat_id || 'ID: ' + cat.master_cat_id}</small>
+                  </div>
+                  <p class="mb-0 small text-muted">${cat.cat_val_text || 'Rajasthan Govt Exams'}</p>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card p-4">
+            <h2 class="card-title mb-3">Sub Categories (Master ID: 11)</h2>
+            <p class="text-muted small">Parent categories where parent_id=0</p>
+            <div class="list-group">
+              ${state.allCategories.map((cat, i) => `
+                <a href="#!" class="list-group-item" onclick="navigate('/courses?type_id=${cat.master_type}&sub_type_id=${cat.parent_id}')">
+                  <h6 class="mb-1">${cat.cat_name || 'Sub Category'}</h6>
+                  <p class="mb-0 small text-muted">Type: ${cat.master_type} | Parent: ${cat.parent_id}</p>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        console.error('Categories error:', error);
+        elements.app.innerHTML = `
+          <div class="card p-4 text-danger">
+            <h3 class="card-title">Error loading categories</h3>
+            <p>${error.message}</p>
+          </div>
+        `;
+      }
+    };
+
+    // Courses page
+    const renderCourses = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const masterId = urlParams.get('master_id') || '11';
+      const typeId = urlParams.get('type_id') || '';
+      const subTypeId = urlParams.get('sub_type_id') || '';
+      const text = urlParams.get('text') || '';
+
+      try {
+        // Load courses with pagination
+        const coursesData = await apiFetch('/get_courses', {
+          params: {
+            type_id: typeId || masterId,
+            sub_type_id: subTypeId,
+            text: text,
+            page: 1
+          }
+        });
+
+        state.currentPage = coursesData.page || 1;
+        state.totalPages = coursesData.total_pages || 1;
+        
+        // Extract courses from response
+        const courses = coursesData.courses || (Array.isArray(coursesData) ? coursesData : []);
+        
+        // Get type info
+        const typeInfo = masterId === '11' 
+          ? 'Rajasthan Govt Exams' 
+          : `Master ID: ${masterId}`;
+
+        elements.app.innerHTML = `
+          <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+              <h2 class="card-title">Courses</h2>
+              <small class="text-muted">Type: ${typeInfo}</small>
+            </div>
+            <p class="text-muted small">Showing ${courses.length} courses</p>
+          </div>
+
+          <div class="row g-3">
+            ${courses.map((course, i) => {
+              const courseName = course.course_name || course.name || 'Unnamed Course';
+              const courseId = course.course_id || course.id || '';
+              return `
+              <div class="col-md-6 col-lg-4">
+                <div class="card p-3 border-0">
+                  <h6 class="card-title small">${courseName}</h6>
+                  <p class="text-muted tiny">${course.subject_name || 'No subject listed'}</p>
+                  <button class="btn w-100 btn-primary mt-2 small" 
+                          onclick="navigate('/course?course_id=${courseId}')">
+                    View Details
+                  </button>
+                </div>
+              </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${state.totalPages > 1 ? `
+            <div class="card p-4">
+              <h6 class="card-title mb-3">Pagination</h6>
+              <div class="pagination">
+                <button class="page-btn ${state.currentPage === 1 ? 'disabled' : ''}" 
+                        onclick="loadPage(${state.currentPage - 1})">Prev</button>
+                ${Array.from({ length: state.totalPages }, (_, i) => i + 1).map(page => `
+                  <button class="page-btn ${state.currentPage === page ? 'active' : ''}" 
+                          onclick="loadPage(${page})">${page}</button>
+                `).join('')}
+                <button class="page-btn ${state.currentPage === state.totalPages ? 'disabled' : ''}" 
+                        onclick="loadPage(${state.currentPage + 1})">Next</button>
+              </div>
+            </div>
+          ` : ''}
+        `;
+      } catch (error) {
+        console.error('Courses error:', error);
+        elements.app.innerHTML = `
+          <div class="card p-4 text-danger">
+            <h3 class="card-title">Error loading courses</h3>
+            <p>${error.message}</p>
+            <button class="btn btn-primary w-100 mt-3" onclick="renderCourses()">Try Again</button>
+        `;
+      }
+    };
+
+    // Course detail page
+    const renderCourseDetail = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const courseId = urlParams.get('course_id');
+
+      if (!courseId) {
+        elements.app.innerHTML = `
+          <div class="card p-4 text-danger">
+            <h3 class="card-title">Error</h3>
+            <p>No course ID specified</p>
+          </div>
+        `;
+        return;
+      }
+
+      try {
+        // Get tiles data for the course
+        const tilesData = await apiFetch('/get_tiles?course_id=' + courseId);
+        
+        if (!tilesData.status) throw new Error('No tile data found');
+
+        elements.app.innerHTML = `
+          <div class="card p-4">
+            <h2 class="card-title mb-3">Course Details: ${courseId}</h2>
+            <p class="text-muted small">Fetching tile data...</p>
+          </div>
+
+          ${tilesData.data ? `
+            <div class="row g-4">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <h6 class="card-title">Tile Input</h6>
+                  <pre class="small">${JSON.stringify(tilesData.data.tile_input, null, 2).substring(0, 500)}...</pre>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <h6 class="card-title">Encrypted Tile Input</h6>
+                  <pre class="small">${tilesData.data.encrypted_tile_input.substring(0, 100)}...</pre>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        `;
+      } catch (error) {
+        console.error('Course detail error:', error);
+        elements.app.innerHTML = `
+          <div class="card p-4 text-danger">
+            <h3 class="card-title">Error loading course details</h3>
+            <p>${error.message}</p>
+            <button class="btn btn-primary w-100 mt-3" onclick="renderCourseDetail()">Retry</button>
+        `;
+      }
+    };
+
+    // Content page
+    const renderContent = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const comboCourseId = urlParams.get('combo_course_id');
+      const subjectId = urlParams.get('subject_id');
+      const topicId = urlParams.get('topic_id');
+
+      try {
+        let contentUrl = '/get_layer_two';
+        let params = { combo_course_id: comboCourseId || '11', subject_id: subjectId || '' };
+
+        if (topicId) {
+          contentUrl = '/get_layer_three_content';
+          params = { course_id: comboCourseId || '', subject_id: subjectId || '', topic_id: topicId || '' };
+        }
+
+        const contentData = await apiFetch(contentUrl, { params });
+
+        if (!contentData.status) throw new Error('No content data found');
+
+        elements.app.innerHTML = `
+          <div class="card p-4">
+            <h2 class="card-title mb-3">Content Details</h2>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <h6 class="card-title">Combo Course ID</h6>
+                  <p class="small">${comboCourseId || 'N/A'}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3">
+                  <h6 class="card-title">Subject ID</h6>
+                  <p class="small">${subjectId || 'N/A'}</p>
+                </div>
+              </div>
+            </div>
+            
+            ${topicId ? `<p class="text-muted small">Topic ID: ${topicId}</p>` : ''}
+            
+            ${contentData.data ? `
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="card p-3">
+                    <h6 class="card-title">Layer Two Input</h6>
+                    <pre class="small">${JSON.stringify(contentData.data.layer_two_input, null, 2).substring(0, 400)}...</pre>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="card p-3">
+                    <h6 class="card-title">Base64 Encoded</h6>
+                    <p class="small">${contentData.data.base64_encoded_input ? 'Yes (' + contentData.data.base64_encoded_input.substring(0, 50) + '...)' : 'N/A'}</p>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } catch (error) {
+        console.error('Content error:', error);
+        elements.app.innerHTML = `
+          <div class="card p-4 text-danger">
+            <h3 class="card-title">Error loading content</h3>
+            <p>${error.message}</p>
+            <button class="btn btn-primary w-100 mt-3" onclick="renderContent()">Retry</button>
+        `;
+      }
+    };
+
+    // Navigation
+    const navigate = (url) => {
+      window.history.pushState({ path: url }, '', url);
+      render(url);
+    };
+
+    // Load page based on current path
+    const loadPage = (page) => {
+      const urlParams = new URLSearchParams(window.location.search);
+      urlParams.set('page', page);
+      navigate(`?${urlParams.toString()}`);
+    };
+
+    // Initialize
+    elements.init();
+    
+    // Handle history API
+    window.addEventListener('popstate', () => {
+      render(window.location.pathname || '/');
+    });
+
+    // Initial render
+    render(window.location.pathname || '/');
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://kit.fontawesome.com/a1234567890.js" crossorigin="anonymous"></script>
+</body>
+</html>

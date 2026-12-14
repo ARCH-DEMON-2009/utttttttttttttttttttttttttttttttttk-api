@@ -19,7 +19,9 @@
   ],
   "cleanupFiles": [
     "utkarsh-vercel/api/__pycache__",
-    "/tmp/get-pip.py"
+    "/tmp/get-pip.py",
+    "website.html",
+    "API_DOCUMENTATION.md"
   ],
   "packageManager": "",
   "envPaths": [{"name": "default", "path": ".env"}]
