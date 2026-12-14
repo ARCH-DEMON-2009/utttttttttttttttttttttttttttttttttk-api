@@ -12,7 +12,7 @@
   ],
   "buildSteps": [],
   "runStep": [
-    {"name": "Run Flask API server", "command": "python3 /home/user/project/utkarsh-vercel/api/index.py --port 5000", "port": 5000}
+    {"name": "Run Flask API server", "command": "python3 /home/user/project/utkarsh-vercel/api/index.py --port ${PORT}", "port": 5000}
   ],
   "deploySteps": [
     {"name": "Deploy to Vercel", "command": "vercel deploy"}
