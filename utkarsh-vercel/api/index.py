@@ -756,7 +756,13 @@ if TELEGRAM_BOT_TOKEN:
 
     async def status_command(update: Update, context):
         """Handle /status command"""
-        result = api.status()
+        result = {
+            "status": True,
+            "master_cat_id": api.master_cat_id,
+            "cat_val_text": api.cat_val_text,
+            "cached": api.cached_data is not None,
+            "environment": "Vercel Serverless"
+        }
         await update.message.reply_text(
             f"📊 API Status:\n"
             f"• Master Cat: {result.get('master_cat_id', 'N/A')}\n"
