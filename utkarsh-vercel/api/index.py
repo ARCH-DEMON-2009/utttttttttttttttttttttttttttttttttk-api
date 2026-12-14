@@ -744,8 +744,9 @@ if TELEGRAM_BOT_TOKEN:
             "👋 Welcome to Utkarsh API Bot!\n\n"
             "Available commands:\n"
             "/status - Check API status\n"
-            "/courses - Get available courses\n"
             "/master_cat - Get master categories\n"
+            "/courses <type_id> - Get courses\n"
+            "/about - About this bot\n"
             "/help - Show this help message"
         )
 
@@ -796,7 +797,22 @@ if TELEGRAM_BOT_TOKEN:
             "/status - API status\n"
             "/master_cat - Master categories\n"
             "/courses <type_id> - Get courses\n"
+            "/about - About this bot\n"
             "/help - This help message"
+        )
+
+    async def about_command(update: Update, context):
+        """Handle /about command"""
+        await update.message.reply_text(
+            "🤖 Utkarsh API Bot\n"
+            "================\n"
+            "• Connects to Utkarsh API\n"
+            "• Fetches courses, categories, tiles\n"
+            "• Powered by Flask + Python\n"
+            "• Token: 9213217899:AAE2LMP8f7c9FvC0rLRR1BQcs_JJhCXvw_A\n"
+            "\n"
+            "Source: GitHub repository\n"
+            "API: Utkarsh educational platform"
         )
 
     # Create bot application
@@ -807,6 +823,7 @@ if TELEGRAM_BOT_TOKEN:
     application.add_handler(CommandHandler("status", status_command))
     application.add_handler(CommandHandler("master_cat", master_cat_command))
     application.add_handler(CommandHandler("courses", courses_command))
+    application.add_handler(CommandHandler("about", about_command))
     application.add_handler(CommandHandler("help", help_command))
 
     # Start bot in polling mode (runs in background)
