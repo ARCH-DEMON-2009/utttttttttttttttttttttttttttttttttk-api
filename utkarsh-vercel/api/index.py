@@ -193,6 +193,12 @@ class UtkarshAPI:
                 print(f"❌ API returned status: {response.status_code}")
                 return None
 
+            # Check for empty response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                print("❌ API returned empty response body")
+                return None
+
             result = response.json()
             encrypted_data = result.get("response", "")
 
