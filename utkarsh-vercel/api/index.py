@@ -7,6 +7,10 @@ from Crypto.Util.Padding import pad, unpad
 import re
 import sys
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -1240,16 +1244,14 @@ if __name__ == '__main__':
     print("🚀 Utkarsh API Server Starting...")
     print("=" * 50)
     print("📡 Fetching initial data...")
-    if api.fetch_data():
-        print("✅ API Ready! Listening on http://localhost:5000")
-        # Start Telegram bot if token is configured
-        if TELEGRAM_BOT_TOKEN:
-            print("🤖 Starting Telegram bot...")
-            import asyncio
-            try:
-                asyncio.run(start_bot())
-            except Exception as e:
-                print(f"⚠️ Bot start warning: {e}")
-        app.run(debug=True, host='0.0.0.0', port=5000)
-    else:
-        print("❌ Failed to initialize API")
+    api.fetch_data()
+    print("✅ API Ready! Listening on http://localhost:5000")
+    # Start Telegram bot if token is configured
+    if TELEGRAM_BOT_TOKEN:
+        print("🤖 Starting Telegram bot...")
+        import asyncio
+        try:
+            asyncio.run(start_bot())
+        except Exception as e:
+            print(f"⚠️ Bot start warning: {e}")
+    app.run(debug=True, host='0.0.0.0', port=5000)
