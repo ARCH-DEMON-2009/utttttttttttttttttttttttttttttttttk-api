@@ -196,8 +196,19 @@ class UtkarshAPI:
             # Check for empty response body
             raw_text = response.text.strip()
             if not raw_text:
-                print("❌ API returned empty response body")
-                return None
+                print("❌ API returned empty response body, refreshing CSRF token...")
+                # Try getting a fresh CSRF token and retry once
+                if self.get_csrf_token():
+                    data = {
+                        'csrf_name': self.csrf_token,
+                        'master_cat': self.master_cat_id,
+                        'cat_val_text': self.cat_val_text
+                    }
+                    response = self.session.post(url, headers=self.headers, data=data, timeout=30)
+                    raw_text = response.text.strip()
+                    if not raw_text:
+                        print("❌ API still returned empty response after CSRF refresh")
+                        return None
 
             result = response.json()
             encrypted_data = result.get("response", "")
