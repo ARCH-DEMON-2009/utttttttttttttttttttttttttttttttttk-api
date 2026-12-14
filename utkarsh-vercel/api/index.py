@@ -834,7 +834,7 @@ if TELEGRAM_BOT_TOKEN:
     async def start_bot():
         await application.initialize()
         await application.start()
-        await application.updater.start_polling(drop_pending_updates=True)
+        await application.updater.start_polling(drop_pending_updates=False, timeout=30)
 
     # Run bot task
     bot_task = None
