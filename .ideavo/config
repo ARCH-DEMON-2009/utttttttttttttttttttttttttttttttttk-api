@@ -4,25 +4,20 @@
   ],
   "templateName": "custom",
   "projectDependencies": [
-    {"name": "Install Python dependencies", "command": "python3 -m pip install flask requests pycryptodome python-telegram-bot python-dotenv --break-system-packages"}
+    {"name": "Install Python dependencies", "command": "python3 -m pip install -r requirements.txt --break-system-packages"}
   ],
   "codeChecks": [
     {"name": "Check Python syntax", "command": "python3 -m py_compile utkarsh-vercel/api/index.py"},
-    {"name": "Verify allowed hosts config", "command": "python3 -c \"import os; print(os.getenv('ALLOWED_HOSTS', 'not set'))\""}
+    {"name": "Verify dependencies import", "command": "python3 -c \"import flask, requests, Crypto, telegram, dotenv\""}
   ],
   "buildSteps": [],
   "runStep": [
-    {"name": "Run Flask API server", "command": "python3 /home/user/project/utkarsh-vercel/api/index.py --port ${PORT}", "port": 5000}
+    {"name": "Run Flask API server", "command": "FLASK_PORT=5000 python3 utkarsh-vercel/api/index.py", "port": 5000}
   ],
-  "deploySteps": [
-    {"name": "Deploy to Vercel", "command": "vercel deploy"}
-  ],
+  "deploySteps": [],
   "cleanupFiles": [
-    "utkarsh-vercel/api/__pycache__",
-    "/tmp/get-pip.py",
-    "website.html",
-    "API_DOCUMENTATION.md"
+    "utkarsh-vercel/api/__pycache__"
   ],
-  "packageManager": "",
+  "packageManager": "pip",
   "envPaths": [{"name": "default", "path": ".env"}]
 }
