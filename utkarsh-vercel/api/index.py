@@ -1213,10 +1213,14 @@ def get_video_meta():
 @app.route('/refresh', methods=['GET'])
 def refresh():
     """Refresh cached data"""
+    # Attempt to get fresh CSRF token before fetching
+    if not api.csrf_token and not api.get_csrf_token():
+        return jsonify({"status": False, "message": "Failed to get CSRF token"}), 500
+
     result = api.fetch_data()
     if result:
         return jsonify({"status": True, "message": "Data refreshed successfully"})
-    return jsonify({"status": False, "message": "Failed to refresh data"}), 500
+    return jsonify({"status": False, "message": "Failed to refresh data - upstream API returned empty/HTML response"}), 500
 
 @app.route('/status', methods=['GET'])
 def status():
