@@ -328,6 +328,16 @@ class UtkarshAPI:
 
             result = response.json()
 
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
+
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
                 decrypted_data = self.decrypt_stream_optimized(encrypted_data)
@@ -383,6 +393,16 @@ class UtkarshAPI:
                 return {"status": False, "message": f"API returned status code: {response.status_code}"}
 
             result = response.json()
+
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
 
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
@@ -448,6 +468,16 @@ class UtkarshAPI:
 
             result = response.json()
 
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
+
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
                 decrypted_data = self.decrypt_stream_optimized(encrypted_data)
@@ -511,6 +541,16 @@ class UtkarshAPI:
 
             result = response.json()
 
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
+
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
                 decrypted_data = self.decrypt_stream_optimized(encrypted_data) or self.decrypt_stream(encrypted_data)
@@ -573,6 +613,16 @@ class UtkarshAPI:
                 return {"status": False, "message": f"API returned status code: {response.status_code}"}
 
             result = response.json()
+
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
 
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
@@ -641,6 +691,16 @@ class UtkarshAPI:
                 }
 
             result = response.json()
+
+            # Check for empty or non-JSON response body
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
 
             if "response" in result and result["response"]:
                 encrypted_data = result.get("response", "")
