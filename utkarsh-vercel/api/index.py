@@ -326,7 +326,6 @@ class UtkarshAPI:
             if response.status_code != 200:
                 return {"status": False, "message": f"API returned status code: {response.status_code}"}
 
-            result = response.json()
 
             # Check for empty or non-JSON response body
             raw_text = response.text.strip()
