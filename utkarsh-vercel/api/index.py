@@ -193,7 +193,7 @@ class UtkarshAPI:
                 print(f"❌ API returned status: {response.status_code}")
                 return None
 
-            # Check for empty response body
+            # Check for empty or non-JSON response body
             raw_text = response.text.strip()
             if not raw_text:
                 print("❌ API returned empty response body, refreshing CSRF token...")
@@ -210,7 +210,13 @@ class UtkarshAPI:
                         print("❌ API still returned empty response after CSRF refresh")
                         return None
 
-            result = response.json()
+            # Try to parse JSON response
+            try:
+                result = response.json()
+            except Exception:
+                print("❌ API returned non-JSON response")
+                return None
+
             encrypted_data = result.get("response", "")
 
             if not encrypted_data:
