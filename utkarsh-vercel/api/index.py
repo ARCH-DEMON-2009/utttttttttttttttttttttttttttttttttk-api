@@ -1292,6 +1292,102 @@ def status():
         "environment": "Vercel Serverless"
     })
 
+@app.route('/browse', methods=['GET'])
+def browse():
+    """Browse all courses with subjects, chapters, and lessons - includes paid/unenrolled content"""
+    course_id = request.args.get('course_id')
+    include_chapters = request.args.get('chapters', 'true').lower() == 'true'
+    include_lessons = request.args.get('lessons', 'true').lower() == 'true'
+    
+    result = {"status": True, "data": None}
+    
+    if course_id:
+        # Get subjects for this course
+        subjects_result = api.get_tiles_data(course_id)
+        if subjects_result.get("status"):
+            result["data"] = {
+                "course_id": course_id,
+                "subjects": subjects_result.get("data", []),
+                "subjects_raw": subjects_result.get("tile_input", {})
+            }
+            
+            # Fetch chapters for first subject if requested
+            if include_chapters:
+                subjects = subjects_result.get("data", [])
+                if subjects and len(subjects) > 0:
+                    first_subject = subjects[0] if isinstance(subjects, list) else list(subjects.values())[0]
+                    subject_id = first_subject.get("subject_id") or first_subject.get("id", 1)
+                    
+                    chapters_result = api.get_combo_tiles(combo_course_id=course_id, revert_api="1#1#0#1", parent_id=None, tile_id="0", layer=2, page=1, type_value="content")
+                    if chapters_result.get("status"):
+                        result["data"]["chapters"] = chapters_result.get("data", [])
+                        result["data"]["chapters_raw"] = chapters_result.get("base64_encoded_input", "")
+            
+            # Fetch lessons for first chapter if requested
+            if include_lessons and result["data"].get("chapters"):
+                chapters = result["data"]["chapters"] if isinstance(result["data"]["chapters"], list) else [result["data"]["chapters"]]
+                if chapters:
+                    first_chapter = chapters[0] if isinstance(chapters, list) else list(chapters.values())[0]
+                    topic_id = first_chapter.get("topic_id") or first_chapter.get("id", "")
+                    
+                    lessons_result = api.get_layer_three_content(course_id=course_id, subject_id=first_subject.get("subject_id", 1), topic_id=topic_id)
+                    if lessons_result.get("status"):
+                        result["data"]["lessons"] = lessons_result.get("data", [])
+                        result["data"]["lessons_raw"] = lessons_result.get("base64_encoded_input", "")
+        else:
+            result["status"] = False
+            result["message"] = subjects_result.get("message", "Failed to fetch course data")
+    else:
+        # Just get master categories for browsing
+        master_result = api.get_master_cat()
+        if master_result.get("status"):
+            result["data"] = {"master_categories": master_result.get("data", [])}
+        else:
+            result["status"] = False
+            result["message"] = master_result.get("message", "Failed to fetch master categories")
+    
+    return jsonify(result)
+
+@app.route('/hierarchy', methods=['GET'])
+def get_hierarchy():
+    """Get full hierarchy: Course → Subject → Chapter → Lesson for a specific course"""
+    course_id = request.args.get('course_id', default='11')
+    
+    hierarchy = {
+        "course_id": course_id,
+        "subjects": [],
+        "chapters": [],
+        "lessons": []
+    }
+    
+    # Fetch subjects/tiles for the course
+    subjects_result = api.get_tiles_data(course_id)
+    if subjects_result.get("status"):
+        # Parse subjects from tile data
+        tile_data = subjects_result.get("tile_input", {})
+        subjects = []
+        
+        # Handle different response structures
+        if isinstance(tile_data, dict):
+            # Try common keys that might contain subject data
+            for key in ['data', 'tiles', 'subjects', 'content']:
+                if key in tile_data:
+                    subjects = tile_data[key] if isinstance(tile_data[key], list) else [tile_data[key]]
+                    break
+            
+        hierarchy["subjects"] = subjects if subjects else [tile_data]
+    
+    # Fetch chapters (layer 2) for the first subject
+    combo_result = api.get_combo_tiles(combo_course_id=course_id, revert_api="1#1#0#1")
+    if combo_result.get("status"):
+        chapters = []
+        combo_data = combo_result.get("data", combo_result.get("base64_encoded_input", ""))
+        if isinstance(combo_data, list):
+            chapters = combo_data
+        hierarchy["chapters"] = chapters if chapters else [combo_data] if combo_data else []
+    
+    return jsonify({"status": True, "hierarchy": hierarchy})
+
 # Vercel Serverless Handler
 try:
     from serverless_http import handle_request
