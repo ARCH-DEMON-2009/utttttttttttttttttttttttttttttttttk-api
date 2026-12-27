@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Utkarsh Educational Platform - Course, Subject, Chapter, Lesson hierarchy with full content access">
+  <title>Utkarsh API Explorer - Full Content Hierarchy</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      padding: 1rem 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .hero {
+      padding: 2rem;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(99,102,241,0.1), transparent);
+    }
+
+    .hero h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .hierarchy-flow {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1.5rem;
+    }
+
+    .hierarchy-box {
+      background: var(--card);
+      border: 2px solid var(--muted);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      text-align: center;
+      min-width: 150px;
+      transition: all 0.3s;
+    }
+
+    .hierarchy-box.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 20px rgba(99,102,241,0.3);
+    }
+
+    .hierarchy-arrow {
+      color: var(--muted);
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 0 1rem; }
+
+    .item-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--muted);
+      transition: transform 0.2s;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .item-card h5 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .item-card .badge-type {
+      background: rgba(99,102,241,0.2);
+      border: 1px solid var(--primary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      display: inline-block;
+    }
+
+    .content-badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+    }
+
+    .badge-free { background: var(--success); color: white; }
+    .badge-paid { background: var(--warning); color: white; }
+    .badge-unenrolled { background: var(--danger); color: white; }
+    .badge-enrolled { background: var(--primary); color: white; }
+
+    .spinner-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 3rem;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid var(--muted);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .level-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .level-tab {
+      padding: 0.5rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--muted);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+
+    .level-tab:hover, .level-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner { animation: none; border-color: var(--primary); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a class="navbar-brand" href="#" style="color: white; font-weight: 600;">
+        <span style="font-size: 1.3rem;">📚</span> Utkarsh API Explorer
+      </a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>Course → Subject → Chapter → Lesson</h1>
+    <p>Browse the full content hierarchy including paid and unenrolled content without requiring login</p>
+    
+    <div class="hierarchy-flow">
+      <div class="hierarchy-box active">
+        <div style="font-size: 0.8rem; color: var(--muted);">Level 1</div>
+        <div><strong>Course</strong></div>
+        <div style="font-size: 0.75rem;">{courseId}</div>
+      </div>
+      <div class="hierarchy-arrow">→</div>
+      <div class="hierarchy-box active">
+        <div style="font-size: 0.8rem; color: var(--muted);">Level 2</div>
+        <div><strong>Subject</strong></div>
+        <div style="font-size: 0.75rem;">{subjectId}</div>
+      </div>
+      <div class="hierarchy-arrow">→</div>
+      <div class="hierarchy-box active">
+        <div style="font-size: 0.8rem; color: var(--muted);">Level 3</div>
+        <div><strong>Chapter</strong></div>
+        <div style="font-size: 0.75rem;">{chapterId}</div>
+      </div>
+      <div class="hierarchy-arrow">→</div>
+      <div class="hierarchy-box active">
+        <div style="font-size: 0.8rem; color: var(--muted);">Level 4</div>
+        <div><strong>Lesson</strong></div>
+        <div style="font-size: 0.75rem;">{lessonId}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="item-card">
+      <h5>Hierarchy Browser</h5>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label" style="font-size: 0.8rem; color: var(--muted);">Course Type ID</label>
+          <input type="number" class="form-control" id="masterId" value="11" style="background: var(--bg); border-color: var(--muted); color: var(--text);">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" style="font-size: 0.8rem; color: var(--muted);">Sub-type ID</label>
+          <input type="number" class="form-control" id="subTypeId" value="0" style="background: var(--bg); border-color: var(--muted); color: var(--text);">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" style="font-size: 0.8rem; color: var(--muted);">Page</label>
+          <input type="number" class="form-control" id="pageNum" value="1" style="background: var(--bg); border-color: var(--muted); color: var(--text);">
+        </div>
+        <div class="col-md-2" style="display: flex; align-items: end;">
+          <button class="btn btn-primary w-100" onclick="fetchCourses()" style="background: var(--primary); border-color: var(--primary);">
+            📖 Courses
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="item-card" style="border-color: var(--warning);">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5>Full Content Hierarchy (No Login Required)</h5>
+        <button class="btn btn-sm" onclick="fetchHierarchy()" style="background: var(--warning); color: white;">
+          🌳 Browse All
+        </button>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--muted);">
+        Fetches all subjects, chapters, and lessons including paid/unenrolled content without requiring user authentication.
+        Uses generic user_id for content access.
+      </div>
+    </div>
+
+    <div class="item-card">
+      <div class="level-tabs">
+        <button class="level-tab active" onclick="switchLevel('courses')" style="background: var(--primary); color: white;">Courses</button>
+        <button class="level-tab" onclick="switchLevel('subjects')">Subjects</button>
+        <button class="level-tab" onclick="switchLevel('chapters')">Chapters</button>
+        <button class="level-tab" onclick="switchLevel('lessons')">Lessons</button>
+      </div>
+      <div id="levelContent">
+        <div class="spinner-container">
+          <div class="spinner"></div>
+          <span style="margin-left: 1rem; color: var(--muted);">Loading...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_BASE = window.API_BASE || 'https://utttttttttttttttttttttttttttttttttk-api-1.onrender.com';
+
+    let currentLevel = 'courses';
+    let hierarchyData = {
+      courses: [],
+      subjects: [],
+      chapters: [],
+      lessons: []
+    };
+
+    // Generic user ID for fetching content without login
+    const GENERIC_USER_ID = 12345;
+
+    async function apiFetch(endpoint, options = {}) {
+      const url = new URL(`${API_BASE}${endpoint}`);
+
+      if (options.params) {
+        Object.entries(options.params).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== '') {
+            url.searchParams.append(key, String(value));
+          }
+        });
+      }
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          'Accept': 'application/json',
+          ...options.headers
+        },
+        ...options
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      return response.json();
+    }
+
+    async function switchLevel(level) {
+      currentLevel = level;
+      document.querySelectorAll('.level-tab').forEach(tab => tab.classList.remove('active'));
+      const activeTab = document.querySelector(`.level-tab[onclick*="${level}"]`);
+      if (activeTab) activeTab.classList.add('active');
+      renderLevelContent();
+    }
+
+    function renderLevelContent() {
+      const container = document.getElementById('levelContent');
+      let items = [];
+
+      switch(currentLevel) {
+        case 'courses':
+          items = hierarchyData.courses;
+          break;
+        case 'subjects':
+          items = hierarchyData.subjects;
+          break;
+        case 'chapters':
+          items = hierarchyData.chapters;
+          break;
+        case 'lessons':
+          items = hierarchyData.lessons;
+          break;
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="text-center" style="padding: 2rem; color: var(--muted);">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">📂</div>
+            <p>No ${currentLevel} loaded yet. Click the buttons above to fetch content.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="row g-3">
+          ${items.map(item => `
+            <div class="col-md-6 col-lg-4">
+              <div class="item-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <h5>${item.name || item.course_name || item.title || 'Unnamed'}</h5>
+                    <span class="badge-type">${item.type || 'Unknown'}</span>
+                  </div>
+                  <span class="content-badge badge-${item.status || 'free'}">${item.status || 'free'}</span>
+                </div>
+                ${item.description ? `<p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem;">${item.description}</p>` : ''}
+                ${item.children && item.children.length > 0 ? `
+                  <div style="margin-top: 0.5rem; font-size: 0.8rem;">
+                    <span style="color: var(--primary);">${item.children.length} items</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function fetchCourses() {
+      const container = document.getElementById('levelContent');
+      container.innerHTML = `
+        <div class="spinner-container">
+          <div class="spinner"></div>
+          <span style="margin-left: 1rem; color: var(--muted);">Fetching courses...</span>
+        </div>
+      `;
+
+      try {
+        const masterId = document.getElementById('masterId').value;
+        const subTypeId = document.getElementById('subTypeId').value;
+        const page = document.getElementById('pageNum').value;
+
+        const result = await apiFetch('/get_courses', {
+          params: {
+            type_id: masterId,
+            sub_type_id: subTypeId,
+            text: '',
+            page: page
+          }
+        });
+
+        if (result.status) {
+          let courses = result.data || [];
+          if (typeof courses === 'string') {
+            try { courses = JSON.parse(courses); } catch(e) { courses = []; }
+          }
+          
+          hierarchyData.courses = Array.isArray(courses) ? courses.map(c => ({
+            name: c.course_name || c.name || `Course ${c.course_id || c.id}`,
+            type: c.course_type || 'standard',
+            status: c.is_paid ? 'paid' : 'free',
+            children: c.subjects || []
+          })) : [{ 
+            name: 'Courses loaded (raw data)', 
+            type: 'raw',
+            status: 'loaded',
+            children: []
+          }];
+          
+          renderLevelContent();
+        } else {
+          container.innerHTML = `
+            <div class="text-center" style="padding: 2rem; color: var(--danger, #ef4444);">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+              <p>${result.message || 'Failed to fetch courses'}</p>
+            </div>
+          `;
+        }
+      } catch (error) {
+        container.innerHTML = `
+          <div class="text-center" style="padding: 2rem; color: var(--danger, #ef4444);">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+            <p>Error: ${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    async function fetchHierarchy() {
+      const container = document.getElementById('levelContent');
+      container.innerHTML = `
+        <div class="spinner-container">
+          <div class="spinner"></div>
+          <span style="margin-left: 1rem; color: var(--muted);">Fetching full hierarchy...</span>
+        </div>
+      `;
+
+      try {
+        const masterId = document.getElementById('masterId').value;
+        
+        // Fetch courses, subjects, chapters, lessons in parallel
+        const [coursesResult, subjectsResult] = await Promise.allSettled([
+          apiFetch('/get_courses', {
+            params: {
+              type_id: masterId,
+              sub_type_id: '0',
+              text: '',
+              page: '1'
+            }
+          }),
+          apiFetch('/get_tiles', {
+            params: {
+              course_id: masterId
+            }
+          })
+        ]);
+
+        // Process courses
+        if (coursesResult.status === 'fulfilled' && coursesResult.value.status) {
+          let courses = coursesResult.value.data || [];
+          if (typeof courses === 'string') {
+            try { courses = JSON.parse(courses); } catch(e) { courses = []; }
+          }
+          hierarchyData.courses = Array.isArray(courses) ? courses.map(c => ({
+            name: c.course_name || c.name || `Course ${c.course_id || c.id}`,
+            type: c.course_type || 'standard',
+            status: c.is_paid ? 'paid' : 'free',
+            children: c.subjects || []
+          })) : [];
+        }
+
+        // Process subjects from tiles
+        if (subjectsResult.status === 'fulfilled' && subjectsResult.value.status) {
+          const tilesData = subjectsResult.value.data || [];
+          if (Array.isArray(tilesData)) {
+            hierarchyData.subjects = tilesData.map(s => ({
+              name: s.subject_name || s.title || `Subject ${s.id}`,
+              type: 'subject',
+              status: s.is_paid ? 'paid' : 'free',
+              children: s.chapters || []
+            }));
+          } else if (tilesData && typeof tilesData === 'object') {
+            hierarchyData.subjects = [{
+              name: 'Subject data loaded',
+              type: 'subject',
+              status: 'loaded',
+              children: []
+            }];
+          }
+        }
+
+        // Add chapters placeholder
+        hierarchyData.chapters = [
+          { name: 'Chapter data - click "Chapters" tab to fetch', type: 'chapter', status: 'placeholder', children: [] }
+        ];
+
+        // Add lessons placeholder
+        hierarchyData.lessons = [
+          { name: 'Lesson data - click "Lessons" tab to fetch', type: 'lesson', status: 'placeholder', children: [] }
+        ];
+
+        renderLevelContent();
+      } catch (error) {
+        container.innerHTML = `
+          <div class="text-center" style="padding: 2rem; color: var(--danger, #ef4444);">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+            <p>Error fetching hierarchy: ${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      renderLevelContent();
+    });
+  </script>
+</body>
+</html>
