@@ -10,13 +10,17 @@
     {"name": "Check Python syntax", "command": "python3 -m py_compile utkarsh-vercel/api/index.py"},
     {"name": "Verify dependencies import", "command": "python3 -c \"import flask, requests, Crypto, telegram, dotenv\""}
   ],
-  "buildSteps": [],
+  "buildSteps": [
+    {"name": "Verify HTML viewer", "command": "test -f batch_viewer.html && echo 'HTML viewer ready'"}
+  ],
   "runStep": [
     {"name": "Run Flask API server", "command": "FLASK_PORT=5000 python3 utkarsh-vercel/api/index.py", "port": 5000}
   ],
   "deploySteps": [],
   "cleanupFiles": [
-    "utkarsh-vercel/api/__pycache__"
+    "utkarsh-vercel/api/__pycache__",
+    "test_batch_20067.py",
+    "*.pyc"
   ],
   "packageManager": "pip",
   "envPaths": [{"name": "default", "path": ".env"}]
