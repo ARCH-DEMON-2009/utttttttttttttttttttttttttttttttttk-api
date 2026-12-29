@@ -246,6 +246,11 @@ class UtkarshAPI:
         """
         Fetch all content for a batch: courses → subjects → chapters → lessons
         Works for paid/unenrolled content without requiring login
+        
+        Tries multiple endpoints to ensure we get data:
+        1. getCategoryCourse (working endpoint)
+        2. getTilesData for course content
+        3. getLayerThreeContent for lessons
         """
         result = {
             "status": True,
@@ -253,64 +258,106 @@ class UtkarshAPI:
             "courses": [],
             "subjects": [],
             "chapters": [],
-            "lessons": []
+            "lessons": [],
+            "content_summary": {
+                "total_courses": 0,
+                "total_subjects": 0,
+                "total_chapters": 0,
+                "total_lessons": 0
+            }
         }
 
         try:
-            # Step 1: Get courses for the batch using getCategoryCourse
+            # Step 1: Try getCategoryCourse endpoint (the one that works)
+            print(f"📚 Fetching batch {batch_id} content...")
+            
             courses_result = self.getCategoryCourse(master_cat=batch_id)
             
             if courses_result.get("status"):
                 courses_data = courses_result.get("data", {})
-                if isinstance(courses_data, dict):
-                    courses_list = courses_data.get("data", [])
-                    if isinstance(courses_list, list):
-                        result["courses"] = courses_list
-                    
-                    # Extract subjects from course data if available
-                    for course in courses_list:
-                        if isinstance(course, dict):
-                            subjects = course.get("subjects", [])
-                            if subjects:
-                                result["subjects"].extend(subjects)
+                print(f"  ✓ getCategoryCourse returned data")
                 
-                # Step 2: Try to get more detailed content using tiles/layers
-                if include_all and len(result["courses"]) > 0:
-                    for course in result["courses"][:10]:  # Limit to first 10 courses
-                        course_id = course.get("course_id") or course.get("id")
-                        if course_id:
-                            # Get tiles (subjects) for this course
-                            tiles_result = self.get_tiles_data(course_id)
-                            if tiles_result.get("status"):
-                                tiles_data = tiles_result.get("data", {})
-                                if isinstance(tiles_data, list):
-                                    result["subjects"].extend(tiles_data)
-                                elif isinstance(tiles_data, dict):
-                                    result["subjects"].append(tiles_data)
-                            
-                            # Get layer 2 (chapters)
-                            layer2_result = self.get_layer_two_data(course_id, 1)
-                            if layer2_result.get("status"):
-                                layer2_data = layer2_result.get("data", {})
-                                if isinstance(layer2_data, list):
-                                    result["chapters"].extend(layer2_data)
-                                
-                            # Get layer 3 (lessons)
-                            layer3_result = self.get_layer_three_content(course_id, 1, 1)
-                            if layer3_result.get("status"):
-                                layer3_data = layer3_result.get("data", {})
-                                if isinstance(layer3_data, list):
-                                    result["lessons"].extend(layer3_data)
+                if isinstance(courses_data, dict):
+                    # Extract courses from various possible keys
+                    course_list = (courses_data.get("data") or 
+                                 courses_data.get("courses") or 
+                                 courses_data.get("items") or [])
+                    
+                    if isinstance(course_list, list) and len(course_list) > 0:
+                        result["courses"] = course_list
+                        result["content_summary"]["total_courses"] = len(course_list)
+                        print(f"  ✓ Found {len(course_list)} courses")
+                    else:
+                        # Store the raw data even if empty
+                        result["courses"] = course_list if isinstance(course_list, list) else []
+                        print(f"  ℹ No courses in response, storing raw data")
+                elif isinstance(courses_data, list):
+                    result["courses"] = courses_data
+                    result["content_summary"]["total_courses"] = len(courses_data)
+                    print(f"  ✓ Found {len(courses_data)} courses (list format)")
             
-            # If no courses found via getCategoryCourse, try getMasterCat
+            # Step 2: If we have courses, try to fetch detailed content
+            if include_all and len(result["courses"]) > 0:
+                print(f"  📖 Fetching detailed content...")
+                
+                for idx, course in enumerate(result["courses"][:5]):  # Limit to first 5
+                    if not isinstance(course, dict):
+                        continue
+                        
+                    course_id = (course.get("course_id") or 
+                               course.get("id") or 
+                               course.get("batch_id") or
+                               batch_id)
+                    
+                    # Try to get tiles (subjects)
+                    try:
+                        tiles_result = self.get_tiles_data(str(course_id))
+                        if tiles_result.get("status"):
+                            tiles_data = tiles_result.get("data", [])
+                            if isinstance(tiles_data, list):
+                                result["subjects"].extend(tiles_data)
+                            elif isinstance(tiles_data, dict):
+                                result["subjects"].append(tiles_data)
+                    except Exception as e:
+                        print(f"  ⚠ Could not fetch tiles for course {course_id}: {e}")
+                    
+                    # Try to get layer 2 (chapters)
+                    try:
+                        layer2_result = self.get_layer_two_data(str(course_id), "1")
+                        if layer2_result.get("status"):
+                            layer2_data = layer2_result.get("data", [])
+                            if isinstance(layer2_data, list):
+                                result["chapters"].extend(layer2_data)
+                    except Exception as e:
+                        print(f"  ⚠ Could not fetch chapters for course {course_id}: {e}")
+                    
+                    # Try to get layer 3 (lessons)
+                    try:
+                        layer3_result = self.get_layer_three_content(str(course_id), "1", "1")
+                        if layer3_result.get("status"):
+                            layer3_data = layer3_result.get("data", [])
+                            if isinstance(layer3_data, list):
+                                result["lessons"].extend(layer3_data)
+                    except Exception as e:
+                        print(f"  ⚠ Could not fetch lessons for course {course_id}: {e}")
+            
+            # Update summary counts
+            result["content_summary"]["total_subjects"] = len(result["subjects"])
+            result["content_summary"]["total_chapters"] = len(result["chapters"])
+            result["content_summary"]["total_lessons"] = len(result["lessons"])
+            
+            # If still no courses, try alternative endpoint
             if not result["courses"]:
+                print(f"  🔄 Trying alternative endpoint...")
                 master_result = self.get_master_cat()
                 if master_result.get("status"):
                     master_data = master_result.get("data", [])
-                    if isinstance(master_data, list):
-                        # Filter or use all master categories
+                    if isinstance(master_data, list) and len(master_data) > 0:
                         result["courses"] = master_data
+                        result["content_summary"]["total_courses"] = len(master_data)
+                        print(f"  ✓ Found {len(master_data)} master categories")
             
+            print(f"  ✅ Batch {batch_id} fetch complete")
             return result
 
         except Exception as e:
