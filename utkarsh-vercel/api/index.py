@@ -174,6 +174,151 @@ class UtkarshAPI:
             print(f"❌ Error getting CSRF token: {e}")
             return False
 
+    def login(self, mobile, password):
+        """Login with mobile and password"""
+        try:
+            if not self.csrf_token:
+                self.get_csrf_token()
+            
+            data = {
+                'csrf_name': self.csrf_token,
+                'mobile': mobile,
+                'password': password,
+                'url': '',
+                'submit': 'Login'
+            }
+            response = self.session.post(
+                f"{self.base_url}/web/Auth/login",
+                data=data,
+                headers=self.headers,
+                timeout=15
+            )
+            print(f"🔐 Login attempt: status={response.status_code}")
+            return True
+        except Exception as e:
+            print(f"❌ Login error: {e}")
+            return False
+
+    def getCategoryCourse(self, master_cat=None, cat=None, sub_cat=None):
+        """Get category courses using the working endpoint"""
+        try:
+            if not self.csrf_token and not self.get_csrf_token():
+                return {"status": False, "message": "Failed to get CSRF token"}
+
+            data = {'csrf_name': self.csrf_token}
+            if master_cat:
+                data['master_cat'] = str(master_cat)
+            if cat:
+                data['cat'] = str(cat)
+            if sub_cat is not None:
+                data['sub_cat'] = str(sub_cat)
+
+            url = f"{self.base_url}/web/Home/getCategoryCourse"
+            response = self.session.post(url, data=data, headers=self.headers, timeout=30)
+
+            if response.status_code != 200:
+                return {"status": False, "message": f"API returned status code: {response.status_code}"}
+
+            raw_text = response.text.strip()
+            if not raw_text:
+                return {"status": False, "message": "API returned empty response body"}
+
+            try:
+                result = response.json()
+            except Exception:
+                return {"status": False, "message": "API returned non-JSON response"}
+
+            encrypted_data = result.get("response", "")
+            if not encrypted_data:
+                return {"status": True, "data": result}
+
+            decrypted_data = self.decrypt_stream_optimized(encrypted_data)
+            if decrypted_data:
+                return {"status": True, "data": decrypted_data}
+            
+            return {"status": False, "message": "Failed to decrypt response"}
+
+        except Exception as e:
+            print(f"❌ getCategoryCourse Error: {e}")
+            return {"status": False, "message": str(e)}
+
+    def fetch_batch_content(self, batch_id, include_all=True):
+        """
+        Fetch all content for a batch: courses → subjects → chapters → lessons
+        Works for paid/unenrolled content without requiring login
+        """
+        result = {
+            "status": True,
+            "batch_id": batch_id,
+            "courses": [],
+            "subjects": [],
+            "chapters": [],
+            "lessons": []
+        }
+
+        try:
+            # Step 1: Get courses for the batch using getCategoryCourse
+            courses_result = self.getCategoryCourse(master_cat=batch_id)
+            
+            if courses_result.get("status"):
+                courses_data = courses_result.get("data", {})
+                if isinstance(courses_data, dict):
+                    courses_list = courses_data.get("data", [])
+                    if isinstance(courses_list, list):
+                        result["courses"] = courses_list
+                    
+                    # Extract subjects from course data if available
+                    for course in courses_list:
+                        if isinstance(course, dict):
+                            subjects = course.get("subjects", [])
+                            if subjects:
+                                result["subjects"].extend(subjects)
+                
+                # Step 2: Try to get more detailed content using tiles/layers
+                if include_all and len(result["courses"]) > 0:
+                    for course in result["courses"][:10]:  # Limit to first 10 courses
+                        course_id = course.get("course_id") or course.get("id")
+                        if course_id:
+                            # Get tiles (subjects) for this course
+                            tiles_result = self.get_tiles_data(course_id)
+                            if tiles_result.get("status"):
+                                tiles_data = tiles_result.get("data", {})
+                                if isinstance(tiles_data, list):
+                                    result["subjects"].extend(tiles_data)
+                                elif isinstance(tiles_data, dict):
+                                    result["subjects"].append(tiles_data)
+                            
+                            # Get layer 2 (chapters)
+                            layer2_result = self.get_layer_two_data(course_id, 1)
+                            if layer2_result.get("status"):
+                                layer2_data = layer2_result.get("data", {})
+                                if isinstance(layer2_data, list):
+                                    result["chapters"].extend(layer2_data)
+                                
+                            # Get layer 3 (lessons)
+                            layer3_result = self.get_layer_three_content(course_id, 1, 1)
+                            if layer3_result.get("status"):
+                                layer3_data = layer3_result.get("data", {})
+                                if isinstance(layer3_data, list):
+                                    result["lessons"].extend(layer3_data)
+            
+            # If no courses found via getCategoryCourse, try getMasterCat
+            if not result["courses"]:
+                master_result = self.get_master_cat()
+                if master_result.get("status"):
+                    master_data = master_result.get("data", [])
+                    if isinstance(master_data, list):
+                        # Filter or use all master categories
+                        result["courses"] = master_data
+            
+            return result
+
+        except Exception as e:
+            print(f"❌ fetch_batch_content Error: {e}")
+            result["status"] = False
+            result["message"] = str(e)
+            return result
+
     def fetch_data(self):
         """Fetch and decrypt data from API"""
         if not self.csrf_token and not self.get_csrf_token():
@@ -1345,6 +1490,31 @@ def browse():
         else:
             result["status"] = False
             result["message"] = master_result.get("message", "Failed to fetch master categories")
+    
+    return jsonify(result)
+
+@app.route('/batch_content', methods=['GET'])
+def batch_content():
+    """
+    Fetch ALL content for a batch: courses → subjects → chapters → lessons
+    Works for paid/unenrolled content without requiring login
+    
+    Query params:
+    - batch_id (required): The batch/course ID (e.g., 20067)
+    - include_all (optional): true/false, default true - fetch all hierarchical content
+    """
+    batch_id = request.args.get('batch_id')
+    include_all = request.args.get('include_all', 'true').lower() == 'true'
+    
+    if not batch_id:
+        return jsonify({
+            "status": False, 
+            "message": "batch_id parameter is required",
+            "example": "/batch_content?batch_id=20067"
+        }), 400
+    
+    # Fetch all content for the batch
+    result = api.fetch_batch_content(batch_id, include_all)
     
     return jsonify(result)
 
