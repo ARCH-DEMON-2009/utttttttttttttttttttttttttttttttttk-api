@@ -243,21 +243,63 @@ class UtkarshAPI:
             print(f"❌ getCategoryCourse Error: {e}")
             return {"status": False, "message": str(e)}
 
+    def _extract_id(self, item, keys):
+        """Extract first matching id from item dict"""
+        if not isinstance(item, dict):
+            return None
+        for key in keys:
+            val = item.get(key)
+            if val is not None and val != "":
+                return str(val)
+        return None
+
+    def _fetch_all_pages(self, fetch_fn, paginated=True, *args, data_key=None, max_pages=100, **kwargs):
+        """Fetch paginated results across all pages, returning combined list"""
+        all_items = []
+        page = 1
+        seen = set()
+        while page <= max_pages:
+            try:
+                if paginated:
+                    result = fetch_fn(*args, page=page, **kwargs)
+                else:
+                    result = fetch_fn(*args, **kwargs)
+            except TypeError:
+                if paginated:
+                    result = fetch_fn(*args, **kwargs)
+                    paginated = False
+                else:
+                    break
+            if not result or not result.get("status"):
+                break
+            data = result.get("data", [])
+            if data_key and isinstance(data, dict):
+                data = data.get(data_key, [])
+            if isinstance(data, list):
+                if not data:
+                    break
+                # Detect duplicate (no real pagination)
+                page_sig = str(data)[:200]
+                if page_sig in seen:
+                    break
+                seen.add(page_sig)
+                all_items.extend(data)
+                if not paginated:
+                    break
+                page += 1
+            else:
+                if data:
+                    all_items.append(data)
+                break
+        return all_items
+
     def fetch_batch_content(self, batch_id, include_all=True):
         """
-        Fetch all content for a batch: courses → subjects → chapters → lessons
+        Fetch ALL content for a batch: courses → subjects → chapters → lessons
         Works for paid/unenrolled content without requiring login
-        
-        NOTE: The upstream API (online.utkarsh.com) may return empty data arrays
-        if the batch doesn't exist or requires authentication. The API structure
-        is correct and functional, but content availability depends on upstream.
-        
-        Tested endpoints:
-        - /web/Home/getCategoryCourse (confirmed working, returns encrypted JSON)
-        - /web/Home/getMasterCat (returns empty)
-        - /web/Home/getCategory (returns empty)
-        
-        Decryption: AES-256-CBC with key=%!$!%_$&!%F)&^!^, iv=#*y*#2yJ*#$wJv*v
+
+        Iterates through every course, subject, chapter, and lesson with
+        pagination until no more data is returned by the upstream API.
         """
         result = {
             "status": True,
@@ -281,33 +323,29 @@ class UtkarshAPI:
 
         try:
             print(f"📚 Fetching batch {batch_id} content...")
-            
-            # Step 1: Try getCategoryCourse endpoint (confirmed working)
+
+            # Step 1: Get all courses for the batch
             print(f"  → Trying getCategoryCourse...")
             courses_result = self.getCategoryCourse(master_cat=batch_id)
             result["api_info"]["endpoints_tried"].append("getCategoryCourse")
-            
+
             if courses_result.get("status"):
                 courses_data = courses_result.get("data", {})
                 print(f"  ✓ getCategoryCourse returned status=True")
-                
+
                 if isinstance(courses_data, dict):
-                    # Extract courses from various possible keys
-                    course_list = (courses_data.get("data") or 
-                                 courses_data.get("courses") or 
-                                 courses_data.get("items") or [])
-                    
+                    course_list = (courses_data.get("data") or
+                                   courses_data.get("courses") or
+                                   courses_data.get("items") or [])
                     if isinstance(course_list, list):
                         result["courses"] = course_list
                         result["content_summary"]["total_courses"] = len(course_list)
                         result["api_info"]["upstream_status"] = "success"
-                        
                         if len(course_list) > 0:
                             print(f"  ✓ Found {len(course_list)} courses")
                         else:
                             print(f"  ℹ API returned empty data array (batch may not exist or need auth)")
                     else:
-                        # Store the raw data even if empty
                         result["courses"] = []
                         print(f"  ℹ Unexpected data format")
                 elif isinstance(courses_data, list):
@@ -315,57 +353,85 @@ class UtkarshAPI:
                     result["content_summary"]["total_courses"] = len(courses_data)
                     result["api_info"]["upstream_status"] = "success"
                     print(f"  ✓ Found {len(courses_data)} courses (list format)")
-            
-            # Step 2: If we have courses, try to fetch detailed content
-            if include_all and len(result["courses"]) > 0:
+
+            # Step 2: Fetch all detailed content for every course
+            if include_all and result["courses"]:
                 print(f"  📖 Fetching detailed content for {len(result['courses'])} courses...")
-                
-                for idx, course in enumerate(result["courses"][:5]):  # Limit to first 5
+
+                for idx, course in enumerate(result["courses"]):
                     if not isinstance(course, dict):
                         continue
-                        
-                    course_id = (course.get("course_id") or 
-                               course.get("id") or 
-                               course.get("batch_id") or
-                               batch_id)
-                    
-                    # Try to get tiles (subjects)
+
+                    course_id = self._extract_id(course, ["course_id", "id", "batch_id", "cid"]) or batch_id
+                    print(f"    [{idx+1}/{len(result['courses'])}] Course {course_id}...")
+
+                    # --- Subjects (layer 1 / tiles) ---
                     try:
-                        tiles_result = self.get_tiles_data(str(course_id))
-                        if tiles_result.get("status"):
-                            tiles_data = tiles_result.get("data", [])
-                            if isinstance(tiles_data, list):
-                                result["subjects"].extend(tiles_data)
-                            elif isinstance(tiles_data, dict):
-                                result["subjects"].append(tiles_data)
+                        subjects = self._fetch_all_pages(
+                            self.get_tiles_data, str(course_id),
+                            paginated=False,
+                            revert_api="1#0#0#1", parent_id=0, tile_id="15330", layer=1, type_value="course_combo"
+                        )
+                        for s in subjects:
+                            if isinstance(s, dict):
+                                s["_course_id"] = course_id
+                        result["subjects"].extend(subjects)
+                        print(f"      ✓ {len(subjects)} subjects")
                     except Exception as e:
-                        print(f"  ⚠ Could not fetch tiles for course {course_id}: {e}")
-                    
-                    # Try to get layer 2 (chapters)
-                    try:
-                        layer2_result = self.get_layer_two_data(str(course_id), "1")
-                        if layer2_result.get("status"):
-                            layer2_data = layer2_result.get("data", [])
-                            if isinstance(layer2_data, list):
-                                result["chapters"].extend(layer2_data)
-                    except Exception as e:
-                        print(f"  ⚠ Could not fetch chapters for course {course_id}: {e}")
-                    
-                    # Try to get layer 3 (lessons)
-                    try:
-                        layer3_result = self.get_layer_three_content(str(course_id), "1", "1")
-                        if layer3_result.get("status"):
-                            layer3_data = layer3_result.get("data", [])
-                            if isinstance(layer3_data, list):
-                                result["lessons"].extend(layer3_data)
-                    except Exception as e:
-                        print(f"  ⚠ Could not fetch lessons for course {course_id}: {e}")
-            
+                        print(f"      ⚠ Could not fetch subjects for course {course_id}: {e}")
+
+                    # --- Chapters (layer 2) and Lessons (layer 3) per subject ---
+                    for subject in subjects:
+                        if not isinstance(subject, dict):
+                            continue
+                        subj_id = self._extract_id(subject, ["subject_id", "id", "tile_id", "sid"])
+                        if not subj_id:
+                            continue
+
+                        # Chapters for this subject
+                        try:
+                            chapters = self._fetch_all_pages(
+                                self.get_layer_two_data, str(course_id), str(subj_id),
+                                revert_api="1#0#0#1", parent_id=None, tile_id=0, layer=2, type_value="content"
+                            )
+                            for c in chapters:
+                                if isinstance(c, dict):
+                                    c["_course_id"] = course_id
+                                    c["_subject_id"] = subj_id
+                            result["chapters"].extend(chapters)
+                            print(f"        ✓ {len(chapters)} chapters for subject {subj_id}")
+                        except Exception as e:
+                            print(f"        ⚠ Could not fetch chapters for subject {subj_id}: {e}")
+
+                        # Lessons for each chapter
+                        for chapter in result["chapters"]:
+                            if not isinstance(chapter, dict):
+                                continue
+                            if chapter.get("_course_id") != course_id or chapter.get("_subject_id") != subj_id:
+                                continue
+                            topic_id = self._extract_id(chapter, ["topic_id", "id", "chapter_id", "tid"])
+                            if not topic_id:
+                                continue
+                            try:
+                                lessons = self._fetch_all_pages(
+                                    self.get_layer_three_content, str(course_id), str(subj_id), str(topic_id),
+                                    revert_api="1#0#0#1", parent_id=None, tile_id=0, layer=3, type_value="content"
+                                )
+                                for l in lessons:
+                                    if isinstance(l, dict):
+                                        l["_course_id"] = course_id
+                                        l["_subject_id"] = subj_id
+                                        l["_chapter_id"] = topic_id
+                                result["lessons"].extend(lessons)
+                                print(f"          ✓ {len(lessons)} lessons for chapter {topic_id}")
+                            except Exception as e:
+                                print(f"          ⚠ Could not fetch lessons for chapter {topic_id}: {e}")
+
             # Update summary counts
             result["content_summary"]["total_subjects"] = len(result["subjects"])
             result["content_summary"]["total_chapters"] = len(result["chapters"])
             result["content_summary"]["total_lessons"] = len(result["lessons"])
-            
+
             # If still no courses, try alternative endpoint
             if not result["courses"]:
                 print(f"  🔄 Trying alternative endpoint (getMasterCat)...")
@@ -378,7 +444,7 @@ class UtkarshAPI:
                         result["content_summary"]["total_courses"] = len(master_data)
                         result["api_info"]["upstream_status"] = "success"
                         print(f"  ✓ Found {len(master_data)} master categories")
-            
+
             print(f"  ✅ Batch {batch_id} fetch complete")
             print(f"  📊 Summary: {result['content_summary']}")
             return result
