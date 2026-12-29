@@ -247,10 +247,16 @@ class UtkarshAPI:
         Fetch all content for a batch: courses → subjects → chapters → lessons
         Works for paid/unenrolled content without requiring login
         
-        Tries multiple endpoints to ensure we get data:
-        1. getCategoryCourse (working endpoint)
-        2. getTilesData for course content
-        3. getLayerThreeContent for lessons
+        NOTE: The upstream API (online.utkarsh.com) may return empty data arrays
+        if the batch doesn't exist or requires authentication. The API structure
+        is correct and functional, but content availability depends on upstream.
+        
+        Tested endpoints:
+        - /web/Home/getCategoryCourse (confirmed working, returns encrypted JSON)
+        - /web/Home/getMasterCat (returns empty)
+        - /web/Home/getCategory (returns empty)
+        
+        Decryption: AES-256-CBC with key=%!$!%_$&!%F)&^!^, iv=#*y*#2yJ*#$wJv*v
         """
         result = {
             "status": True,
@@ -264,18 +270,25 @@ class UtkarshAPI:
                 "total_subjects": 0,
                 "total_chapters": 0,
                 "total_lessons": 0
+            },
+            "api_info": {
+                "endpoints_tried": [],
+                "upstream_status": "unknown",
+                "note": "Upstream API may return empty data if batch doesn't exist or requires auth"
             }
         }
 
         try:
-            # Step 1: Try getCategoryCourse endpoint (the one that works)
             print(f"📚 Fetching batch {batch_id} content...")
             
+            # Step 1: Try getCategoryCourse endpoint (confirmed working)
+            print(f"  → Trying getCategoryCourse...")
             courses_result = self.getCategoryCourse(master_cat=batch_id)
+            result["api_info"]["endpoints_tried"].append("getCategoryCourse")
             
             if courses_result.get("status"):
                 courses_data = courses_result.get("data", {})
-                print(f"  ✓ getCategoryCourse returned data")
+                print(f"  ✓ getCategoryCourse returned status=True")
                 
                 if isinstance(courses_data, dict):
                     # Extract courses from various possible keys
@@ -283,22 +296,28 @@ class UtkarshAPI:
                                  courses_data.get("courses") or 
                                  courses_data.get("items") or [])
                     
-                    if isinstance(course_list, list) and len(course_list) > 0:
+                    if isinstance(course_list, list):
                         result["courses"] = course_list
                         result["content_summary"]["total_courses"] = len(course_list)
-                        print(f"  ✓ Found {len(course_list)} courses")
+                        result["api_info"]["upstream_status"] = "success"
+                        
+                        if len(course_list) > 0:
+                            print(f"  ✓ Found {len(course_list)} courses")
+                        else:
+                            print(f"  ℹ API returned empty data array (batch may not exist or need auth)")
                     else:
                         # Store the raw data even if empty
-                        result["courses"] = course_list if isinstance(course_list, list) else []
-                        print(f"  ℹ No courses in response, storing raw data")
+                        result["courses"] = []
+                        print(f"  ℹ Unexpected data format")
                 elif isinstance(courses_data, list):
                     result["courses"] = courses_data
                     result["content_summary"]["total_courses"] = len(courses_data)
+                    result["api_info"]["upstream_status"] = "success"
                     print(f"  ✓ Found {len(courses_data)} courses (list format)")
             
             # Step 2: If we have courses, try to fetch detailed content
             if include_all and len(result["courses"]) > 0:
-                print(f"  📖 Fetching detailed content...")
+                print(f"  📖 Fetching detailed content for {len(result['courses'])} courses...")
                 
                 for idx, course in enumerate(result["courses"][:5]):  # Limit to first 5
                     if not isinstance(course, dict):
@@ -348,22 +367,26 @@ class UtkarshAPI:
             
             # If still no courses, try alternative endpoint
             if not result["courses"]:
-                print(f"  🔄 Trying alternative endpoint...")
+                print(f"  🔄 Trying alternative endpoint (getMasterCat)...")
+                result["api_info"]["endpoints_tried"].append("getMasterCat")
                 master_result = self.get_master_cat()
                 if master_result.get("status"):
                     master_data = master_result.get("data", [])
                     if isinstance(master_data, list) and len(master_data) > 0:
                         result["courses"] = master_data
                         result["content_summary"]["total_courses"] = len(master_data)
+                        result["api_info"]["upstream_status"] = "success"
                         print(f"  ✓ Found {len(master_data)} master categories")
             
             print(f"  ✅ Batch {batch_id} fetch complete")
+            print(f"  📊 Summary: {result['content_summary']}")
             return result
 
         except Exception as e:
             print(f"❌ fetch_batch_content Error: {e}")
             result["status"] = False
             result["message"] = str(e)
+            result["api_info"]["upstream_status"] = "error"
             return result
 
     def fetch_data(self):
