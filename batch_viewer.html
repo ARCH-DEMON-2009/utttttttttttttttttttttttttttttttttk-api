@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utkarsh Batch Content Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .results {
+            margin-top: 30px;
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .content-section {
+            margin-bottom: 30px;
+        }
+        
+        .content-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .content-item {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #c33;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Utkarsh Batch Content Viewer</h1>
+        <p class="subtitle">Fetch all content for any batch without requiring login</p>
+        
+        <div class="input-group">
+            <input type="text" id="batchId" placeholder="Enter Batch ID (e.g., 20067)" value="20067">
+            <button onclick="fetchBatchContent()">Fetch Content</button>
+        </div>
+        
+        <div id="results" class="results"></div>
+    </div>
+
+    <script>
+        // Update this to your deployed API URL
+        const API_BASE = window.location.origin;
+        
+        async function fetchBatchContent() {
+            const batchId = document.getElementById('batchId').value.trim();
+            const resultsDiv = document.getElementById('results');
+            
+            if (!batchId) {
+                resultsDiv.innerHTML = '<div class="error">Please enter a Batch ID</div>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = '<div class="loading">⏳ Fetching content...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/batch_content?batch_id=${batchId}`);
+                const data = await response.json();
+                
+                if (!data.status) {
+                    resultsDiv.innerHTML = `<div class="error">❌ Error: ${data.message || 'Failed to fetch content'}</div>`;
+                    return;
+                }
+                
+                displayResults(data);
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const summary = data.content_summary || {};
+            
+            let html = `
+                <div class="summary">
+                    <div class="stat-card">
+                        <div class="stat-number">${summary.total_courses || 0}</div>
+                        <div class="stat-label">Courses</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${summary.total_subjects || 0}</div>
+                        <div class="stat-label">Subjects</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${summary.total_chapters || 0}</div>
+                        <div class="stat-label">Chapters</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${summary.total_lessons || 0}</div>
+                        <div class="stat-label">Lessons</div>
+                    </div>
+                </div>
+            `;
+            
+            // Display courses
+            if (data.courses && data.courses.length > 0) {
+                html += '<div class="content-section"><h3>📖 Courses</h3>';
+                data.courses.forEach((course, idx) => {
+                    const name = course.course_name || course.name || `Course ${idx + 1}`;
+                    html += `<div class="content-item">${name}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            // Display subjects
+            if (data.subjects && data.subjects.length > 0) {
+                html += '<div class="content-section"><h3>📚 Subjects</h3>';
+                data.subjects.forEach((subject, idx) => {
+                    const name = subject.subject_name || subject.name || `Subject ${idx + 1}`;
+                    html += `<div class="content-item">${name}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            // Display chapters
+            if (data.chapters && data.chapters.length > 0) {
+                html += '<div class="content-section"><h3>📑 Chapters</h3>';
+                data.chapters.forEach((chapter, idx) => {
+                    const name = chapter.chapter_name || chapter.name || `Chapter ${idx + 1}`;
+                    html += `<div class="content-item">${name}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            // Display lessons
+            if (data.lessons && data.lessons.length > 0) {
+                html += '<div class="content-section"><h3>📝 Lessons</h3>';
+                data.lessons.forEach((lesson, idx) => {
+                    const name = lesson.lesson_name || lesson.title || lesson.name || `Lesson ${idx + 1}`;
+                    html += `<div class="content-item">${name}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            // Show empty state if no content
+            if (!data.courses?.length && !data.subjects?.length && !data.chapters?.length && !data.lessons?.length) {
+                html += `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>No content found for this batch.</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">The upstream API may be returning empty data or requires authentication.</p>
+                    </div>
+                `;
+            }
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        // Auto-fetch on load
+        window.addEventListener('load', () => {
+            fetchBatchContent();
+        });
+    </script>
+</body>
+</html>
