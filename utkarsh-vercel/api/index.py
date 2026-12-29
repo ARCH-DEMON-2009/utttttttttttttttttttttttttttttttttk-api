@@ -207,11 +207,12 @@ class UtkarshAPI:
 
             data = {'csrf_name': self.csrf_token}
             if master_cat:
-                data['master_cat'] = str(master_cat)
+                data['mastercat'] = str(master_cat)
             if cat:
                 data['cat'] = str(cat)
             if sub_cat is not None:
                 data['sub_cat'] = str(sub_cat)
+            data['catBranch_text'] = ''
 
             url = f"{self.base_url}/web/Home/getCategoryCourse"
             response = self.session.post(url, data=data, headers=self.headers, timeout=30)
@@ -397,7 +398,7 @@ class UtkarshAPI:
         url = f"{self.base_url}/web/Home/getMasterCat"
         data = {
             'csrf_name': self.csrf_token,
-            'master_cat': self.master_cat_id,
+            'mastercat': self.master_cat_id,
             'cat_val_text': self.cat_val_text
         }
 
@@ -416,7 +417,7 @@ class UtkarshAPI:
                 if self.get_csrf_token():
                     data = {
                         'csrf_name': self.csrf_token,
-                        'master_cat': self.master_cat_id,
+                        'mastercat': self.master_cat_id,
                         'cat_val_text': self.cat_val_text
                     }
                     response = self.session.post(url, headers=self.headers, data=data, timeout=30)
